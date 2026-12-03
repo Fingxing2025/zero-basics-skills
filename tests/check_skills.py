@@ -21,15 +21,25 @@ SKILLS = {
     "concept-tutor": {"call": "概念教学 skill",     "display": "概念教学"},
 }
 REQUIRED_PHRASES = {
-    "exam-tutor":    ["讲题", "按课件做学习文档", "讲到能看懂这一处就停"],
+    "exam-tutor":    ["讲题", "按课件做学习文档", "讲到能看懂这一处就停",
+                      # 用户要求（2026-12-01）：细讲一个东西前，先说它大概是什么
+                      "先说大概是什么", "先用一两句日常话说它大概是什么",
+                      # 试讲发现（2026-12-01）：题目直接贴在聊天里时文件放哪
+                      "没有资料目录时"],
     "goal-tutor":    ["学习进度.md", "我讲、你做", "我做、你看", "报错", "已完成",
                       # 审查 I1：未完成的进度和用户说的新目标不同
                       "和用户这次说的目标不同",
                       # 审查 I2：进度文件放哪和去哪找要一致
                       "打开对话的目录",
                       # 审查 I3：不能读写文件时的进度
-                      "不能读写文件时"],
-    "concept-tutor": ["依赖图", "这层我会", "-讲解.md", "Graphviz",
+                      "不能读写文件时",
+                      # 用户要求（2026-12-01）：细讲一个东西前，先说它大概是什么
+                      "先说大概是什么", "先用一两句日常话说它大概是什么",
+                      # 用户要求（2026-12-01）：教会认出过程中的标志，同一类再出现时先让他认
+                      "## 认标志", "认过的标志", "看到了什么", "所以怎么做", "先让他认"],
+    "concept-tutor": ["依赖图", "这层我会", "-讲解.md",
+                      # 用户要求（2026-12-01）：概念教学不配图，依赖图写成文字树
+                      "文字树", "不生成图片",
                       # 审查 I3：不能写文件时
                       "不能写文件时",
                       # 审查 I4：聊天里可以分几条回复
@@ -42,12 +52,20 @@ FORBIDDEN_PHRASES = {
     # 审查 I2：不再放在“项目目录”
     "goal-tutor": ["在项目目录放"],
     # 审查 I4：层数不再作为写文件的条件
-    "concept-tutor": ["依赖图超过三层"],
+    # 用户要求（2026-12-01）：概念教学不配图
+    "concept-tutor": ["依赖图超过三层", "Graphviz", "matplotlib", "gen_image",
+                      "图片/", "三张以上的图"],
 }
 # 审查 M2（上调）：README 安装命令要可照做
 README_REQUIRED = ["mkdir -p", "绝对路径"]
 RETIRED_NAMES = ["零基础教学 skill", "零基础教学skill"]
-SHARED_SCRIPTS = ["scripts/gen_image.py", "scripts/set_key.sh"]
+SHARED_SCRIPTS = ["scripts/gen_image.py", "scripts/set_key.sh", "scripts/run_plot.sh"]
+# 用户要求（2026-12-01）：概念教学不配图，只有这两个 skill 画图、带 scripts/
+PLOTTING_SKILLS = ["exam-tutor", "goal-tutor"]
+# 试讲发现（2026-12-01）：没有 uv / 中文字体 / Graphviz 时也能画图，画图的 skill 都要有
+PLOT_REQUIRED = ["scripts/run_plot.sh", "PingFang SC", "没有 `dot` 时"]
+# 只写一种字体时，macOS 上找不到，图上中文显示成方框
+PLOT_FORBIDDEN = ['["Noto Sans CJK SC"]', "uv run --with matplotlib python 脚本.py"]
 OLD_ROOT_ITEMS = ["SKILL.md", "agents", "evals", "scripts"]
 
 
@@ -89,9 +107,10 @@ def check_skill(c, skill):
         for needle in (info["call"], skill, "从零教我"):
             c.check(needle in desc, skill, f"description 缺少「{needle}」")
 
-    for phrase in REQUIRED_PHRASES[skill]:
+    plots = skill in PLOTTING_SKILLS
+    for phrase in REQUIRED_PHRASES[skill] + (PLOT_REQUIRED if plots else []):
         c.check(phrase in text, skill, f"SKILL.md 缺少「{phrase}」")
-    for phrase in FORBIDDEN_PHRASES[skill] + RETIRED_NAMES:
+    for phrase in FORBIDDEN_PHRASES[skill] + PLOT_FORBIDDEN + RETIRED_NAMES:
         c.check(phrase not in text, skill, f"SKILL.md 不应出现「{phrase}」")
     for other in SKILLS:
         if other != skill:
@@ -126,13 +145,16 @@ def check_skill(c, skill):
                 c.check(call_nospace in e.get("prompt", ""), skill,
                         f"eval {e.get('id')} 的 prompt 没有点名「{call_nospace}」")
 
-    for rel in SHARED_SCRIPTS:
-        c.check((base / rel).is_file(), skill, f"{rel} 不存在")
+    if plots:
+        for rel in SHARED_SCRIPTS:
+            c.check((base / rel).is_file(), skill, f"{rel} 不存在")
+    else:
+        c.check(not (base / "scripts").exists(), skill, "不画图，不应有 scripts/")
 
 
 def check_cross(c):
     ref = ROOT / "exam-tutor"
-    for skill in SKILLS:
+    for skill in PLOTTING_SKILLS:
         if skill == "exam-tutor":
             continue
         for rel in SHARED_SCRIPTS:
