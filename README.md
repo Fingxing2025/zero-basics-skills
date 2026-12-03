@@ -2,7 +2,7 @@
 
 这个仓库有三个零基础教学 skill，按用途分开。原来的「零基础教学 skill」已经拆成下面这三个，不再单独存在；旧版留在 [zero-basics-tutor](https://github.com/Fingxing2025/zero-basics-tutor) 仓库，不再更新。
 
-三个都把学习者当成零基础：陌生词第一次出现时就地解释，不出题考查，不问“懂了吗”，答案直接给，能画图就画图。不同的是用途，以及基础补到多深。
+三个都把学习者当成零基础：陌生词第一次出现时就地解释，不出题考查（目标驱动教学有一个例外，见下），不问“懂了吗”，答案直接给。考试教学和目标驱动教学能画图就画图；概念教学不配图，只用文字、公式和表格讲。不同的是用途，以及基础补到多深。
 
 | skill | 点名说法 | 干什么 | 基础补到哪 | 例句 |
 |---|---|---|---|---|
@@ -18,23 +18,26 @@
 
 说“从零教我”“我是小白”，或者说旧名字“零基础教学 skill”，都不会触发。启用后在本次对话中一直有效，直到你说停止，或点名另一个教学 skill（由后点名的接手）。
 
-- **考试教学：** 讲卷子时一题一节，结构是“原题 → 要用到的知识 → 一步步解 → 答案（对照参考答案）”。按课件做学习文档时一章一份，分“会考的内容”和“剩下的部分”两部分。
-- **目标驱动教学：** 开始时先定目标，再选动手方式：“我讲、你做”或“我做、你看”。遇到报错先讲报错的意思再给改法。进度记在打开对话的那个目录里的 `学习进度.md`，下次在同一个目录打开对话就能接着做。
-- **概念教学：** 从一个具体问题开始，画出依赖图，从最底层往上讲，最后解出开头的问题。哪一层你已经会，说“这层我会”就跳过。内容长时写成 `<概念名>-讲解.md`。
+- **考试教学：** 讲卷子时一题一节，结构是“原题 → 要用到的知识 → 一步步解 → 答案（对照参考答案）”。按课件做学习文档时一章一份，分“会考的内容”和“剩下的部分”两部分，两部分都讲详细：前者沿着典型题讲，后者按课件顺序把其余的定理、证明和例题一段段讲清楚；要多章时先列章节清单，再一章交给一个子 agent 同时写，不停下等你。PPT 课件会先转成 PDF。
+- **目标驱动教学：** 开始时先定目标，再选动手方式：“我讲、你做”或“我做、你看”。遇到报错先讲报错的意思再给改法。默认连着做；你说“一步一步来”，就每一步讲完停下，等你说“继续”才往下走。长目标先分成几个阶段。做事过程中出现的标志（比如数据范围很大、运行结果不对、报错），第一次由我讲清看到了什么、说明什么、所以怎么做；同一类再出现时先让你自己认，这是唯一会先让你回答的地方。进度记在打开对话的那个目录里的 `学习进度.md`，下次在同一个目录打开对话就能接着做。
+- **概念教学：** 从一个具体问题开始，用文字树列出依赖图，从最底层往上讲，最后解出开头的问题。哪一层你已经会，说“这层我会”就跳过。内容长时写成 `<概念名>-讲解.md`。不生成图片，所以不需要下面的依赖。
 
 ## 依赖
 
+考试教学和目标驱动教学画图时用到下面这些；概念教学不画图，什么都不用装。
+
 | 用途 | 需要 |
 |---|---|
-| 精确图 | [uv](https://docs.astral.sh/uv/)（自动临时安装 matplotlib）、Noto Sans CJK 字体 |
-| 流程图、依赖图、本章地图 | Graphviz（`dot`） |
+| 精确图 | matplotlib 和一种中文字体。`scripts/run_plot.sh` 会自动准备 matplotlib：有 [uv](https://docs.astral.sh/uv/) 就用 uv，没有就在 `~/.cache/zero-basics-tutor/venv` 装一次；字体用系统自带的即可（macOS 苹方、Windows 微软雅黑，Linux 装 Noto Sans CJK） |
+| 流程图、本章地图 | Graphviz（`dot`）。没装时会先问你要不要装，不装就用 matplotlib 代替 |
 | 读课件 PDF、截原图 | poppler（`pdftotext`、`pdftoppm`） |
+| 读 PPT 课件（考试教学） | LibreOffice（`soffice`，把 .pptx 转成 PDF） |
 | 示意插画 | 一个 OpenAI 兼容的生图接口 |
 
-配置生图接口：在任意一个 skill 目录下运行下面的命令，按提示粘贴 key（输入时不显示）。配置存进 `~/.config/zero-basics-tutor/env`，权限为只有自己能读，三个 skill 共用这一份配置。
+配置生图接口：在 `exam-tutor` 或 `goal-tutor` 目录下运行下面的命令，按提示粘贴 key（输入时不显示）。配置存进 `~/.config/zero-basics-tutor/env`，权限为只有自己能读，两个 skill 共用这一份配置。
 
 ```bash
-bash <任一 skill 目录>/scripts/set_key.sh [接口地址] [模型]
+bash <exam-tutor 或 goal-tutor 目录>/scripts/set_key.sh [接口地址] [模型]
 ```
 
 默认接口是 `https://api.supergpt.dev/v1`，默认模型是 `gpt-image-2.6-sunburst`。也可以用同名环境变量 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`IMAGE_MODEL` 覆盖。
@@ -47,14 +50,14 @@ zero-basics-skills/
 │   ├── SKILL.md             # skill 正文
 │   ├── agents/openai.yaml   # ChatGPT / Codex 的显示名和默认提示词
 │   ├── evals/evals.json     # 测试用例
-│   └── scripts/             # gen_image.py（生图）、set_key.sh（保存生图 key）
+│   └── scripts/             # gen_image.py（生图）、set_key.sh（保存生图 key）、run_plot.sh（准备 matplotlib 并运行画图脚本）
 ├── goal-tutor/              # 目标驱动教学，结构同上
-├── concept-tutor/           # 概念教学，结构同上
+├── concept-tutor/           # 概念教学，结构同上，但不画图，没有 scripts/
 ├── tests/check_skills.py    # 结构检查，只在开发时用
 └── docs/superpowers/        # 设计文档和实现计划
 ```
 
-三个 skill 文件夹各自完整，可以单独拷走使用；`scripts/` 里的两个脚本三份完全相同，改动时三份一起改，`python3 tests/check_skills.py` 会检查。
+三个 skill 文件夹各自完整，可以单独拷走使用；`scripts/` 里的三个脚本在 `exam-tutor` 和 `goal-tutor` 里完全相同，改动时两份一起改，`python3 tests/check_skills.py` 会检查。
 
 ## 安装
 
