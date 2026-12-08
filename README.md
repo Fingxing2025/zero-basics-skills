@@ -18,7 +18,7 @@
 
 说“从零教我”“我是小白”，或者说旧名字“零基础教学 skill”，都不会触发。启用后在本次对话中一直有效，直到你说停止，或点名另一个教学 skill（由后点名的接手）。
 
-- **考试教学：** 讲卷子时一题一节，结构是“原题 → 要用到的知识 → 一步步解 → 答案（对照参考答案）”。按课件做学习文档时一章一份，分“会考的内容”和“剩下的部分”两部分，两部分都讲详细：前者沿着典型题讲，后者按课件顺序把其余的定理、证明和例题一段段讲清楚；要多章时先列章节清单，再一章交给一个子 agent 同时写，不停下等你。PPT 课件会先转成 PDF。
+- **考试教学：** 讲卷子时一题一节，结构是“原题 → 要用到的知识 → 一步步解 → 答案（对照参考答案）”。按课件做学习文档时一章一份，分“会考的内容”和“剩下的部分”两部分，两部分都讲详细：前者沿着典型题讲，后者按课件顺序把其余的定理、证明和例题一段段讲清楚；要多章时先列章节清单，再一章交给一个子 agent 同时写，不停下等你。PPT 课件会先转成 PDF。文档按 VS Code 预览排版：原题、要用到的知识、一步步解、答案、同类题各用一种颜色的框，题目文字是深蓝楷体；写完会自动检查渲染（公式有没有显示成原文、表格有没有错列），目标 0 处问题。
 - **目标驱动教学：** 开始时先定目标，再选动手方式：“我讲、你做”或“我做、你看”。遇到报错先讲报错的意思再给改法。默认连着做；你说“一步一步来”，就每一步讲完停下，等你说“继续”才往下走。长目标先分成几个阶段。做事过程中出现的标志（比如数据范围很大、运行结果不对、报错），第一次由我讲清看到了什么、说明什么、所以怎么做；同一类再出现时先让你自己认，这是唯一会先让你回答的地方。进度记在打开对话的那个目录里的 `学习进度.md`，下次在同一个目录打开对话就能接着做。
 - **概念教学：** 从一个具体问题开始，用文字树列出依赖图，从最底层往上讲，最后解出开头的问题。哪一层你已经会，说“这层我会”就跳过。内容长时写成 `<概念名>-讲解.md`。不生成图片，所以不需要下面的依赖。
 
@@ -33,6 +33,7 @@
 | 读课件 PDF、截原图 | poppler（`pdftotext`、`pdftoppm`） |
 | 读 PPT 课件（考试教学） | LibreOffice（`soffice`，把 .pptx 转成 PDF） |
 | 示意插画 | 一个 OpenAI 兼容的生图接口 |
+| 写完检查渲染（考试教学） | Node.js（`node`、`npm`）。`scripts/check_render.sh` 第一次运行时在 `~/.cache/zero-basics-tutor/node` 装 markdown-it 和 @vscode/markdown-it-katex |
 
 配置生图接口：在 `exam-tutor` 或 `goal-tutor` 目录下运行下面的命令，按提示粘贴 key（输入时不显示）。配置存进 `~/.config/zero-basics-tutor/env`，权限为只有自己能读，两个 skill 共用这一份配置。
 
@@ -50,14 +51,14 @@ zero-basics-skills/
 │   ├── SKILL.md             # skill 正文
 │   ├── agents/openai.yaml   # ChatGPT / Codex 的显示名和默认提示词
 │   ├── evals/evals.json     # 测试用例
-│   └── scripts/             # gen_image.py（生图）、set_key.sh（保存生图 key）、run_plot.sh（准备 matplotlib 并运行画图脚本）
+│   └── scripts/             # gen_image.py（生图）、set_key.sh（保存生图 key）、run_plot.sh（准备 matplotlib 并运行画图脚本）、check_render.sh / check_render.cjs（按 VS Code 预览检查文档渲染）
 ├── goal-tutor/              # 目标驱动教学，结构同上
 ├── concept-tutor/           # 概念教学，结构同上，但不画图，没有 scripts/
 ├── tests/check_skills.py    # 结构检查，只在开发时用
 └── docs/superpowers/        # 设计文档和实现计划
 ```
 
-三个 skill 文件夹各自完整，可以单独拷走使用；`scripts/` 里的三个脚本在 `exam-tutor` 和 `goal-tutor` 里完全相同，改动时两份一起改，`python3 tests/check_skills.py` 会检查。
+三个 skill 文件夹各自完整，可以单独拷走使用；`scripts/` 里的 gen_image.py、set_key.sh、run_plot.sh 三个脚本在 `exam-tutor` 和 `goal-tutor` 里完全相同（check_render 只有考试教学有），改动时两份一起改，`python3 tests/check_skills.py` 会检查。
 
 ## 安装
 
